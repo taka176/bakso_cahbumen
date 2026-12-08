@@ -1,0 +1,33 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Bakso Cahbumen - Laptop (Chrome)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "args": [
+        "--dart-define=API_BASE_URL=http://localhost:5000/api",
+        "--dart-define=IMAGE_BASE_URL=http://localhost:5000/uploads"
+      ]
+    },
+    {
+      "name": "Bakso Cahbumen - HP Fisik (prompt IP)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "args": [
+        "--dart-define=API_BASE_URL=http://${input:ip}:5000/api",
+        "--dart-define=IMAGE_BASE_URL=http://${input:ip}:5000/uploads"
+      ]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "ip",
+      "type": "promptString",
+      "description": "Masukkan IP laptop (contoh: 192.168.1.5)",
+      "default": "192.168.1.5"
+    }
+  ]
+}
