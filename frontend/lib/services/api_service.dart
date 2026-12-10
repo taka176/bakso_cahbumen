@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'dart:convert';
 
@@ -51,7 +50,6 @@ class ApiException implements Exception {
 }
 
 class ApiService {
-  
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'http://10.0.2.2:5000/api',
@@ -121,13 +119,13 @@ class ApiService {
     }
   }
 
-  static List<T> _parseList<T>(dynamic data, T Function(Map<String, dynamic>) mapper) {
+  static List<T> _parseList<T>(
+      dynamic data, T Function(Map<String, dynamic>) mapper) {
     final list = (data as List?) ?? const <dynamic>[];
     return list
         .map((e) => mapper(Map<String, dynamic>.from(e as Map)))
         .toList();
   }
-
 
   static Future<AppUser> login({
     required String email,
@@ -192,7 +190,6 @@ class ApiService {
     await prefs.remove(_tokenKey);
     await prefs.remove(_userKey);
   }
-
 
   static Future<List<MenuModel>> getMenus() async {
     final data = await _send(
@@ -261,7 +258,6 @@ class ApiService {
     );
   }
 
-
   static Future<List<OrderModel>> getMyOrders() async {
     final data = await _send(
       () async => http.get(_uri('/pesanan/me'), headers: await _headers()),
@@ -279,6 +275,7 @@ class ApiService {
   static Future<Map<String, dynamic>> createOrder({
     required List<Map<String, dynamic>> items,
     String? catatan,
+    String? tipePesanan,
   }) async {
     final data = await _send(
       () async => http.post(
@@ -286,11 +283,35 @@ class ApiService {
         headers: await _headers(),
         body: jsonEncode({
           'items': items,
-          'catatan': catatan,
+          if (catatan != null) 'catatan': catatan,
+          if (tipePesanan != null) 'tipe_pesanan': tipePesanan,
         }),
       ),
     ) as Map<String, dynamic>;
     return data;
+  }
+
+  /// Minta snap token Midtrans ke backend.
+  static Future<String> createSnapToken({
+    required String orderId,
+    required double total,
+  }) async {
+    final data = await _send(
+      () async => http.post(
+        _uri('/pembayaran/midtrans-token'),
+        headers: await _headers(),
+        body: jsonEncode({
+          'order_id': orderId,
+          'total_harga': total,
+        }),
+      ),
+    ) as Map<String, dynamic>;
+
+    final token = data['token']?.toString() ?? '';
+    if (token.isEmpty) {
+      throw const ApiException('Snap token tidak diterima dari server.');
+    }
+    return token;
   }
 
   static Future<void> updateOrderStatus(int id, String status) async {

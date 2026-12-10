@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../models/menu_model.dart';
 import '../services/api_service.dart';
@@ -28,23 +27,17 @@ class FoodMenuCard extends StatelessWidget {
       button: true,
       label: 'View ${menu.nama}',
       child: Container(
-        width: 176,
+        width: 178,
         margin: const EdgeInsets.only(right: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFFF1E3D4)),
-          boxShadow: [
-            BoxShadow(
-              color: kDeep.withAlpha(14),
-              blurRadius: 12,
-              offset: const Offset(0, 5),
-            ),
-          ],
+          color: kSurface,
+          borderRadius: BorderRadius.circular(kRadius),
+          border: Border.all(color: kBorder),
+          boxShadow: kSoftShadow,
         ),
         child: Material(
           color: Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(kRadius),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
@@ -52,7 +45,7 @@ class FoodMenuCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SizedBox(
-                  height: 112,
+                  height: 108,
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -63,9 +56,9 @@ class FoodMenuCard extends StatelessWidget {
                           semanticLabel: menu.nama,
                           loadingBuilder: (context, child, progress) {
                             if (progress == null) return child;
-                            return Container(
-                              color: const Color(0xFFF6EADF),
-                              child: const Center(
+                            return const ColoredBox(
+                              color: Color(0xFFEFF2EA),
+                              child: Center(
                                 child: SizedBox(
                                   width: 20,
                                   height: 20,
@@ -83,11 +76,11 @@ class FoodMenuCard extends StatelessWidget {
                         const _FoodPlaceholder(),
                       if (soldOut)
                         Container(
-                          color: Colors.black.withAlpha(96),
+                          color: Colors.black.withAlpha(90),
                           alignment: Alignment.center,
-                          child: Text(
+                          child: const Text(
                             'Sold out',
-                            style: GoogleFonts.poppins(
+                            style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
@@ -95,8 +88,8 @@ class FoodMenuCard extends StatelessWidget {
                           ),
                         ),
                       Positioned(
-                        right: 4,
-                        top: 4,
+                        right: 2,
+                        top: 2,
                         child: Semantics(
                           button: true,
                           label: isFavorite
@@ -106,23 +99,23 @@ class FoodMenuCard extends StatelessWidget {
                             onTap: onFavoriteToggle,
                             customBorder: const CircleBorder(),
                             child: SizedBox(
-                              width: 44,
-                              height: 44,
+                              width: 40,
+                              height: 40,
                               child: Center(
                                 child: Container(
                                   padding: const EdgeInsets.all(6),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withAlpha(240),
+                                    color: Colors.white.withAlpha(235),
                                     shape: BoxShape.circle,
                                   ),
                                   child: Icon(
                                     isFavorite
                                         ? Icons.favorite
                                         : Icons.favorite_border,
-                                    size: 18,
+                                    size: 17,
                                     color: isFavorite
-                                        ? Colors.red.shade500
-                                        : Colors.grey.shade600,
+                                        ? const Color(0xFFC0392B)
+                                        : kMuted,
                                   ),
                                 ),
                               ),
@@ -134,53 +127,35 @@ class FoodMenuCard extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(11, 9, 11, 11),
+                  padding: const EdgeInsets.fromLTRB(11, 10, 11, 11),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Bakso Cahbumen',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
-                          fontSize: 9,
-                          color: Colors.grey.shade500,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
                         menu.nama,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: Colors.black87,
+                          color: kDeep,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          const Icon(Icons.star_rounded, size: 14, color: kGold),
-                          const SizedBox(width: 3),
-                          Text(
-                            '4.8',
-                            style: GoogleFonts.poppins(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.black87,
-                            ),
-                          ),
-                          const Spacer(),
-                          Text(
-                            formatRupiah(menu.harga),
-                            style: GoogleFonts.poppins(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
-                              color: kPrimary,
-                            ),
-                          ),
-                        ],
+                      const SizedBox(height: 3),
+                      Text(
+                        soldOut ? 'Currently unavailable' : '${menu.stok} in stock',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 10, color: kMuted),
+                      ),
+                      const SizedBox(height: 9),
+                      Text(
+                        formatRupiah(menu.harga),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: kPrimary,
+                        ),
                       ),
                     ],
                   ),
@@ -199,10 +174,10 @@ class _FoodPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: const Color(0xFFF6EADF),
-      child: const Center(
-        child: Icon(Icons.restaurant_menu, size: 38, color: kAccent),
+    return const ColoredBox(
+      color: Color(0xFFEFF2EA),
+      child: Center(
+        child: Icon(Icons.restaurant_menu, size: 34, color: kPrimary),
       ),
     );
   }

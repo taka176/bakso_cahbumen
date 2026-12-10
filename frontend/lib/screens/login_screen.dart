@@ -1,11 +1,9 @@
 // file: lib/screens/login_screen.dart
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../services/api_service.dart';
 import '../widgets/app_widgets.dart';
-import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.onAuthenticated});
@@ -49,92 +47,94 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<void> _goToRegister() async {
-    final email = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const RegisterScreen()),
-    );
-    if (email != null && mounted) {
-      setState(() => _emailController.text = email);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(kPad * 1.5),
-            child: Column(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: const LinearGradient(
-                      colors: [kPrimary, kAccent],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: kPrimary.withAlpha(71),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Bagian brand
+                  Row(
+                    children: [
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          color: kPrimary,
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        child: const Icon(
+                          Icons.restaurant,
+                          size: 27,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Bakso Cahbumen',
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                color: kDeep,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Warung bakso rumahan',
+                              style: TextStyle(fontSize: 12, color: kMuted),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
-                  child: const Icon(Icons.restaurant, size: 44, color: Colors.white),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  'Bakso Cahbumen',
-                  style: GoogleFonts.poppins(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800,
-                    color: kPrimary,
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Pesan hangat, diracik dengan sepenuh hati.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.5,
+                      color: kMuted,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Pesan hangat, diracik dengan sepenuh hati.',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    color: Colors.grey.shade600,
-                  ),
-                ),
-                const SizedBox(height: 28),
-                Card(
-                  elevation: 3,
-                  shadowColor: Colors.black.withAlpha(15),
-                  surfaceTintColor: Colors.transparent,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
+                  const SizedBox(height: 28),
+                  Container(
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      color: kSurface,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: kBorder),
+                      boxShadow: kSoftShadow,
+                    ),
                     child: Form(
                       key: _formKey,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
+                          const Text(
                             'Welcome back',
-                            style: GoogleFonts.poppins(
+                            style: TextStyle(
                               fontSize: 19,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w800,
+                              color: kDeep,
                             ),
                           ),
                           const SizedBox(height: 4),
-                          Text(
+                          const Text(
                             'Sign in to continue your order.',
-                            style: GoogleFonts.poppins(
-                              fontSize: 13,
-                              color: Colors.grey.shade600,
-                            ),
+                            style: TextStyle(fontSize: 13, color: kMuted),
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 22),
                           AppTextField(
                             controller: _emailController,
                             label: 'Email',
@@ -167,7 +167,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 _obscure
                                     ? Icons.visibility_outlined
                                     : Icons.visibility_off_outlined,
-                                color: Colors.grey.shade600,
+                                color: kMuted,
                               ),
                               onPressed: () =>
                                   setState(() => _obscure = !_obscure),
@@ -180,44 +180,18 @@ class _LoginScreenState extends State<LoginScreen> {
                             isLoading: _loading,
                             onPressed: _login,
                           ),
-                          const SizedBox(height: 16),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                "Don't have an account? ",
-                                style: GoogleFonts.poppins(
-                                  fontSize: 13,
-                                  color: Colors.grey.shade600,
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: _goToRegister,
-                                child: Text(
-                                  'Sign up now',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: kPrimary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
                         ],
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  'UKK RPL • SMK Taruna Bhakti',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    color: Colors.grey.shade500,
+                  const SizedBox(height: 20),
+                  const Text(
+                    'UKK RPL • SMK Taruna Bhakti',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 11, color: kMuted),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

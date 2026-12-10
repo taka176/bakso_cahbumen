@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'screens/admin_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'services/api_service.dart';
 import 'widgets/app_widgets.dart';
+
+
+
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -51,8 +53,6 @@ class _BaksoAppState extends State<BaksoApp> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = GoogleFonts.poppinsTextTheme();
-
     return MaterialApp(
       title: 'Bakso Cahbumen',
       debugShowCheckedModeBanner: false,
@@ -63,31 +63,44 @@ class _BaksoAppState extends State<BaksoApp> {
           seedColor: kPrimary,
           primary: kPrimary,
           secondary: kAccent,
-        ).copyWith(surface: kBackground),
+        ).copyWith(surface: kSurface),
         scaffoldBackgroundColor: kBackground,
-        textTheme: theme.copyWith(
-          displaySmall: GoogleFonts.poppins(
-            fontSize: 36,
-            fontWeight: FontWeight.w700,
-          ),
-          headlineMedium: GoogleFonts.poppins(
-            fontSize: 24,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        appBarTheme: AppBarTheme(
+        textTheme: ThemeData.light().textTheme.apply(
+              bodyColor: const Color(0xFF1B211C),
+              displayColor: kDeep,
+            ),
+        appBarTheme: const AppBarTheme(
           centerTitle: false,
           elevation: 0,
-          scrolledUnderElevation: 1,
+          scrolledUnderElevation: 0,
           backgroundColor: kDeep,
           foregroundColor: Colors.white,
-          titleTextStyle: GoogleFonts.poppins(
-            fontSize: 20,
+          surfaceTintColor: Colors.transparent,
+          titleTextStyle: TextStyle(
+            fontSize: 19,
             fontWeight: FontWeight.w700,
             color: Colors.white,
           ),
         ),
-        dividerTheme: DividerThemeData(color: Colors.grey.shade200),
+        dividerTheme: const DividerThemeData(color: kBorder, thickness: 1),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            foregroundColor: kPrimary,
+            textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        ),
+        bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+          backgroundColor: kSurface,
+          selectedItemColor: kPrimary,
+          unselectedItemColor: kMuted,
+          elevation: 8,
+          type: BottomNavigationBarType.fixed,
+          selectedLabelStyle: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+          ),
+          unselectedLabelStyle: TextStyle(fontSize: 11),
+        ),
       ),
       home: _booting
           ? const _SplashScreen()
@@ -105,14 +118,36 @@ class _SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    return Scaffold(
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.restaurant, size: 64, color: kPrimary),
-            SizedBox(height: 20),
-            CircularProgressIndicator(color: kPrimary),
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: kPrimary,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Icon(Icons.restaurant, size: 38, color: Colors.white),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Bakso Cahbumen',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: kDeep,
+              ),
+            ),
+            const SizedBox(height: 20),
+            const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(color: kPrimary, strokeWidth: 2.4),
+            ),
+            
           ],
         ),
       ),

@@ -93,6 +93,20 @@ export class OrderModel {
     return rows as IPesanan[];
   }
 
+  static async findByKodePesanan(
+    kodePesanan: string,
+    userId: number
+  ): Promise<IPesanan | null> {
+    const [rows] = await pool.execute<RowDataPacket[]>(
+      `SELECT id, user_id, kode_pesanan, status, total_harga, catatan, created_at
+       FROM pesanan
+       WHERE kode_pesanan = ? AND user_id = ?
+       LIMIT 1`,
+      [kodePesanan, userId]
+    );
+    return rows.length > 0 ? (rows[0] as IPesanan) : null;
+  }
+
   static async findOrderDetails(orderId: number): Promise<IDetailPesanan[]> {
     const [rows] = await pool.execute<RowDataPacket[]>(
       `SELECT dp.id, dp.pesanan_id, dp.menu_id, dp.jumlah, dp.subtotal, m.nama as nama_menu, m.harga, m.foto

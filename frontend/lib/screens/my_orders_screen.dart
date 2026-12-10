@@ -1,7 +1,6 @@
 // file: lib/screens/my_orders_screen.dart
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../models/order_model.dart';
@@ -72,8 +71,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildContent() {
     if (_loading) return const LoadingView(message: 'Loading orders...');
     if (_error != null) {
       return ErrorView(message: _error!, onRetry: _loadOrders);
@@ -107,102 +105,119 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
       color: kPrimary,
       onRefresh: _loadOrders,
       child: ListView.separated(
-        padding: const EdgeInsets.all(kPad),
+        padding: const EdgeInsets.fromLTRB(kPad, 8, kPad, 110),
         itemCount: orders.length,
         separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
           final order = orders[index];
-          return Card(
-            elevation: 1.5,
-            shadowColor: Colors.black.withAlpha(15),
-            surfaceTintColor: Colors.transparent,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
+          return Container(
+            padding: const EdgeInsets.all(kPad),
+            decoration: BoxDecoration(
+              color: kSurface,
+              borderRadius: BorderRadius.circular(kRadius),
+              border: Border.all(color: kBorder),
+              boxShadow: kSoftShadow,
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(kPad),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          order.kodePesanan,
-                          style: GoogleFonts.poppins(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                          ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        order.kodePesanan,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: kDeep,
                         ),
                       ),
-                      StatusBadge(status: order.statusLabel),
-                    ],
+                    ),
+                    StatusBadge(status: order.statusLabel),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _formatDate(order.createdAt),
+                  style: const TextStyle(fontSize: 11, color: kMuted),
+                ),
+                const Divider(height: 20),
+                ...order.items.map(
+                  (item) => Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${item.namaMenu ?? 'Menu #${item.menuId}'}  × ${item.jumlah}',
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ),
+                        Text(
+                          formatRupiah(item.subtotal),
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 4),
+                ),
+                if (order.catatan != null && order.catatan!.isNotEmpty) ...[
+                  const SizedBox(height: 8),
                   Text(
-                    _formatDate(order.createdAt),
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      color: Colors.grey.shade600,
+                    'Note: ${order.catatan}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontStyle: FontStyle.italic,
+                      color: kMuted,
                     ),
                   ),
-                  const Divider(height: 20),
-                  ...order.items.map(
-                    (item) => Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${item.namaMenu ?? 'Menu #${item.menuId}'}  × ${item.jumlah}',
-                              style: GoogleFonts.poppins(fontSize: 13),
-                            ),
-                          ),
-                          Text(
-                            formatRupiah(item.subtotal),
-                            style: GoogleFonts.poppins(fontSize: 13),
-                          ),
-                        ],
-                      ),
+                ],
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Text(
+                      'Total',
+                      style: TextStyle(fontSize: 13, color: kMuted),
                     ),
-                  ),
-                  if (order.catatan != null && order.catatan!.isNotEmpty) ...[
-                    const SizedBox(height: 8),
+                    const Spacer(),
                     Text(
-                      'Note: ${order.catatan}',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontStyle: FontStyle.italic,
-                        color: Colors.grey.shade600,
+                      formatRupiah(order.totalHarga),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: kPrimary,
                       ),
                     ),
                   ],
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Text(
-                        'Total',
-                        style: GoogleFonts.poppins(
-                          fontSize: 13,
-                          color: Colors.grey.shade600,
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        formatRupiah(order.totalHarga),
-                        style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: kPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           );
         },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(kPad, 18, kPad, 8),
+            child: Text(
+              widget.onlyHistory ? 'Order history' : 'My orders',
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: kDeep,
+              ),
+            ),
+          ),
+          Expanded(child: _buildContent()),
+        ],
       ),
     );
   }

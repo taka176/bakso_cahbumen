@@ -1,13 +1,26 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
-const Color kPrimary = Color(0xFFF57C00); // orange 600
-const Color kAccent = Color(0xFFFFA726); // orange 400
-const Color kDeep = Color(0xFFE65100); // orange 900 (header gradient)
-const Color kGold = Color(0xFFFFB300); // amber, dipakai untuk rating
-const Color kBackground = Color(0xFFFFFAF3);
+// Palet: hijau sebagai warna utama, krem hangat sebagai latar,
+// oranye cuma dipakai sedikit untuk aksen.
+const Color kPrimary = Color(0xFF1E6F4F);
+const Color kDeep = Color(0xFF0E3B2A);
+const Color kAccent = Color(0xFFD98E2B);
+const Color kGold = Color(0xFFD9A21B);
+const Color kBackground = Color(0xFFF5F2E9);
+const Color kSurface = Color(0xFFFFFFFF);
+const Color kBorder = Color(0xFFE5E0D3);
+const Color kMuted = Color(0xFF6C736A);
 const double kPad = 16.0;
+const double kRadius = 16.0;
+
+const List<BoxShadow> kSoftShadow = [
+  BoxShadow(
+    color: Color(0x0F000000),
+    blurRadius: 12,
+    offset: Offset(0, 4),
+  ),
+];
 
 String formatRupiah(num amount) {
   return NumberFormat.currency(
@@ -26,9 +39,11 @@ void showAppSnackBar(
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content:
-            Text(message, style: GoogleFonts.poppins(fontSize: 13)),
-        backgroundColor: isError ? Colors.red.shade700 : kDeep,
+        content: Text(
+          message,
+          style: const TextStyle(fontSize: 13, color: Colors.white),
+        ),
+        backgroundColor: isError ? const Color(0xFFB3261E) : kDeep,
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.all(kPad),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -62,7 +77,7 @@ class AppTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: Colors.grey.shade300),
+      borderSide: const BorderSide(color: kBorder),
     );
 
     return TextFormField(
@@ -71,14 +86,14 @@ class AppTextField extends StatelessWidget {
       keyboardType: keyboardType,
       validator: validator,
       maxLines: maxLines,
-      style: GoogleFonts.poppins(fontSize: 14),
+      style: const TextStyle(fontSize: 14),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: GoogleFonts.poppins(color: Colors.grey.shade600),
+        labelStyle: const TextStyle(color: kMuted),
         prefixIcon: Icon(icon, color: kPrimary, size: 20),
         suffixIcon: suffixIcon,
         filled: true,
-        fillColor: Colors.white,
+        fillColor: kSurface,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: border,
@@ -118,12 +133,12 @@ class PrimaryButton extends StatelessWidget {
       style: FilledButton.styleFrom(
         backgroundColor: kPrimary,
         foregroundColor: Colors.white,
-        disabledBackgroundColor: kPrimary.withAlpha(153),
-        minimumSize: const Size.fromHeight(54),
+        disabledBackgroundColor: kPrimary.withAlpha(120),
+        minimumSize: const Size.fromHeight(52),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
         ),
-        textStyle: GoogleFonts.poppins(
+        textStyle: const TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w700,
         ),
@@ -175,20 +190,20 @@ class AppSearchField extends StatelessWidget {
     return TextField(
       controller: controller,
       onChanged: onChanged,
-      style: GoogleFonts.poppins(fontSize: 13),
+      style: const TextStyle(fontSize: 13),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: GoogleFonts.poppins(fontSize: 12, color: Colors.grey.shade500),
-        prefixIcon: const Icon(Icons.search, color: kPrimary),
+        hintStyle: const TextStyle(fontSize: 12, color: kMuted),
+        prefixIcon: const Icon(Icons.search, color: kMuted),
         suffixIcon: controller.text.isEmpty
             ? null
             : IconButton(
                 icon: const Icon(Icons.close, size: 18),
-                color: Colors.grey.shade600,
+                color: kMuted,
                 onPressed: onClear,
               ),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: kSurface,
         contentPadding: const EdgeInsets.symmetric(vertical: 0),
         border: border,
         enabledBorder: border,
@@ -217,32 +232,28 @@ class StatCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: kPrimary.withAlpha(26)),
+        color: kSurface,
+        borderRadius: BorderRadius.circular(kRadius),
+        border: Border.all(color: kBorder),
+        boxShadow: kSoftShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: accent.withAlpha(24),
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Icon(icon, color: accent, size: 17),
-              ),
-              const Spacer(),
-            ],
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: accent.withAlpha(24),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(icon, color: accent, size: 17),
           ),
-          const SizedBox(height: 10),
+          const Spacer(),
           Text(
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.poppins(
+            style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
               color: kDeep,
@@ -253,10 +264,7 @@ class StatCard extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.poppins(
-              fontSize: 11,
-              color: Colors.grey.shade600,
-            ),
+            style: const TextStyle(fontSize: 11, color: kMuted),
           ),
         ],
       ),
@@ -287,19 +295,16 @@ class SectionHeading extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: GoogleFonts.poppins(
+                style: const TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
-                  color: Colors.black87,
+                  color: kDeep,
                 ),
               ),
               if (subtitle != null)
                 Text(
                   subtitle!,
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    color: Colors.grey.shade600,
-                  ),
+                  style: const TextStyle(fontSize: 11, color: kMuted),
                 ),
             ],
           ),
@@ -325,7 +330,7 @@ class LoadingView extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             message,
-            style: GoogleFonts.poppins(color: Colors.grey.shade600),
+            style: const TextStyle(color: kMuted),
           ),
         ],
       ),
@@ -352,7 +357,7 @@ class ErrorView extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(color: Colors.grey.shade700),
+              style: const TextStyle(color: kMuted),
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
@@ -397,7 +402,7 @@ class EmptyView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: kPrimary.withAlpha(20),
+                color: kPrimary.withAlpha(18),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, size: 40, color: kPrimary),
@@ -405,7 +410,7 @@ class EmptyView extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               title,
-              style: GoogleFonts.poppins(
+              style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
               ),
@@ -414,10 +419,7 @@ class EmptyView extends StatelessWidget {
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                color: Colors.grey.shade600,
-              ),
+              style: const TextStyle(fontSize: 12, color: kMuted),
             ),
           ],
         ),
@@ -438,18 +440,18 @@ class StatusBadge extends StatelessWidget {
 
     switch (status.toLowerCase()) {
       case 'pending':
-        background = Colors.orange.shade100;
-        foreground = Colors.orange.shade900;
+        background = const Color(0xFFFBEED6);
+        foreground = const Color(0xFF8A5A12);
         break;
       case 'diproses':
       case 'processing':
-        background = Colors.blue.shade100;
-        foreground = Colors.blue.shade900;
+        background = const Color(0xFFE3EDF6);
+        foreground = const Color(0xFF245A82);
         break;
       case 'selesai':
       case 'completed':
-        background = Colors.green.shade100;
-        foreground = Colors.green.shade900;
+        background = const Color(0xFFE1F0E7);
+        foreground = const Color(0xFF1B5E3F);
         break;
       case 'dibatalkan':
       case 'cancelled':
@@ -469,7 +471,7 @@ class StatusBadge extends StatelessWidget {
       ),
       child: Text(
         status.toUpperCase(),
-        style: GoogleFonts.poppins(
+        style: TextStyle(
           color: foreground,
           fontSize: 9,
           fontWeight: FontWeight.w800,

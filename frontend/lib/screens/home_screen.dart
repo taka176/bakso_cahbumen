@@ -1,12 +1,12 @@
 // file: lib/screens/home_screen.dart
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../models/menu_model.dart';
 import '../services/api_service.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/menu_card.dart';
+import 'midtrans_webview_screen.dart';
 import 'my_orders_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -39,6 +39,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String _query = '';
   int _tab = 0;
   bool _showAll = false;
+  String _tipePesanan = 'dine_in';
 
   int get _totalQty => _cart.values.fold(0, (sum, qty) => sum + qty);
 
@@ -110,14 +111,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _addToCart(MenuModel menu) {
     if (menu.stok <= 0) {
-      showAppSnackBar(context, '${menu.nama} is out of stock.', isError: true);
+      showAppSnackBar(context, 'Stok ${menu.nama} sedang habis.',
+          isError: true);
       return;
     }
     setState(() {
       final current = _cart[menu.id] ?? 0;
       if (current < menu.stok) _cart[menu.id] = current + 1;
     });
-    showAppSnackBar(context, '${menu.nama} added to cart');
+    showAppSnackBar(context, '${menu.nama} masuk ke keranjang');
   }
 
   void _changeQty(int menuId, int delta, {StateSetter? setSheet}) {
@@ -145,75 +147,172 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _showDetail(MenuModel menu) {
     final hasPhoto = menu.foto != null && menu.foto!.isNotEmpty;
+    final deskripsi = (menu.deskripsi ?? '').trim();
+
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      backgroundColor: kSurface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
-      builder: (sheetContext) => Padding(
-        padding: const EdgeInsets.all(kPad),
+      builder: (sheetContext) => SizedBox(
+        height: MediaQuery.sizeOf(sheetContext).height * 0.78,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: hasPhoto
-                  ? Image.network(
-                      ApiService.imageUrl(menu.foto),
-                      height: 160,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => _detailPlaceholder(),
-                    )
-                  : _detailPlaceholder(),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              menu.nama,
-              style: GoogleFonts.poppins(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(kPad, 10, 8, 0),
+              child: Row(
+                children: [
+                  const SizedBox(width: 32),
+                  Expanded(
+                    child: Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    icon: const Icon(Icons.close, size: 18, color: kMuted),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              menu.deskripsi ?? 'A Cahbumen house favorite.',
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                color: Colors.grey.shade600,
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(kPad, 8, kPad, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: hasPhoto
+                          ? Image.network(
+                              ApiService.imageUrl(menu.foto),
+                              height: 210,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) =>
+                                  _detailPlaceholder(height: 210),
+                            )
+                          : _detailPlaceholder(height: 210),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      menu.nama,
+                      style: const TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.w800,
+                        color: kDeep,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        _infoPill(
+                          Icons.inventory_2_outlined,
+                          menu.stok > 0 ? 'Stok ${menu.stok}' : 'Stok habis',
+                        ),
+                        _infoPill(
+                          Icons.restaurant_outlined,
+                          'Dine In / Pickup',
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 22),
+                    const Text(
+                      'Deskripsi',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.4,
+                        color: kMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      deskripsi.isEmpty
+                          ? 'Bakso Cahbumen dibuat dari daging sapi pilihan '
+                              'dengan kuah kaldu yang dimasak segar setiap hari. '
+                              'Paling nikmat disantap hangat bersama sambal dan '
+                              'perasan jeruk nipis.'
+                          : deskripsi,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        height: 1.6,
+                        color: kDeep,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      menu.stok > 0
+                          ? 'Pilih Dine In atau Pickup saat checkout.'
+                          : 'Menu ini sedang tidak tersedia. Coba menu lain ya.',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        height: 1.5,
+                        color: kMuted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Text(
-                  formatRupiah(menu.harga),
-                  style: GoogleFonts.poppins(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: kPrimary,
-                  ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(kPad, 12, kPad, 14),
+              decoration: const BoxDecoration(
+                color: kSurface,
+                border: Border(top: BorderSide(color: kBorder)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Row(
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Harga',
+                          style: TextStyle(fontSize: 10, color: kMuted),
+                        ),
+                        Text(
+                          formatRupiah(menu.harga),
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: kPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: PrimaryButton(
+                        text: menu.stok > 0
+                            ? 'Tambah ke Keranjang'
+                            : 'Stok Habis',
+                        icon: Icons.add_shopping_cart,
+                        onPressed: menu.stok > 0
+                            ? () {
+                                _addToCart(menu);
+                                Navigator.of(sheetContext).pop();
+                              }
+                            : null,
+                      ),
+                    ),
+                  ],
                 ),
-                const Spacer(),
-                Text(
-                  'Stock: ${menu.stok}',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    color: Colors.grey.shade600,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            PrimaryButton(
-              text: menu.stok > 0 ? 'Add to Cart' : 'Out of Stock',
-              icon: Icons.add_shopping_cart,
-              onPressed: menu.stok > 0
-                  ? () {
-                      _addToCart(menu);
-                      Navigator.of(sheetContext).pop();
-                    }
-                  : null,
+              ),
             ),
           ],
         ),
@@ -221,174 +320,268 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _detailPlaceholder() {
+  Widget _infoPill(IconData icon, String text) {
     return Container(
-      height: 160,
-      color: const Color(0xFFFFE0B2),
-      child: const Icon(Icons.restaurant_menu, size: 46, color: kPrimary),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: kPrimary.withAlpha(16),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: kPrimary),
+          const SizedBox(width: 5),
+          Text(
+            text,
+            style: const TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: kPrimary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  
+  Widget _detailPlaceholder({double height = 160}) {
+    return Container(
+      height: height,
+      color: const Color(0xFFEFF2EA),
+      child: const Icon(Icons.restaurant_menu, size: 46, color: kPrimary),
+    );
+  }
 
   void _openCart() {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => Padding(
+      builder: (sheetContext) => Padding(
         padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: StatefulBuilder(
-          builder: (sheetContext, setSheet) {
+          builder: (context, setSheet) {
             final cartMenus =
                 _menus.where((m) => _cart.containsKey(m.id)).toList();
 
             return Container(
               constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(context).size.height * 0.82,
+                maxHeight: MediaQuery.sizeOf(context).height * 0.85,
               ),
               decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                color: kSurface,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
               ),
-              padding: const EdgeInsets.fromLTRB(kPad, 12, kPad, kPad * 1.5),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(kPad, 12, kPad, kPad),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        'Cart',
-                        style: GoogleFonts.poppins(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade300,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
                         ),
                       ),
-                      const Spacer(),
-                      TextButton(
-                        onPressed: () {
-                          setState(() => _cart.clear());
-                          setSheet(() {});
-                        },
-                        child: Text(
-                          'Clear',
-                          style: GoogleFonts.poppins(color: kPrimary),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Divider(),
-                  if (cartMenus.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 24),
-                      child: Text(
-                        'Your cart is empty.',
-                        textAlign: TextAlign.center,
-                      ),
-                    )
-                  else
-                    Flexible(
-                      child: ListView.builder(
-                        shrinkWrap: true,
-                        itemCount: cartMenus.length,
-                        itemBuilder: (context, index) {
-                          final menu = cartMenus[index];
-                          final qty = _cart[menu.id] ?? 0;
-                          return ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              menu.nama,
-                              style: GoogleFonts.poppins(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                              ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          const Text(
+                            'Keranjang',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: kDeep,
                             ),
-                            subtitle: Text(formatRupiah(menu.harga)),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _QtyButton(
-                                  icon: Icons.remove,
-                                  onTap: () => _changeQty(menu.id, -1,
-                                      setSheet: setSheet),
-                                ),
-                                Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(horizontal: 8),
-                                  child: Text(
-                                    '$qty',
-                                    style: GoogleFonts.poppins(
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                          ),
+                          const Spacer(),
+                          TextButton(
+                            onPressed: () {
+                              setState(() => _cart.clear());
+                              setSheet(() {});
+                            },
+                            child: const Text(
+                              'Hapus',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 1),
+                      if (cartMenus.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 24),
+                          child: Text(
+                            'Keranjang masih kosong.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: kMuted),
+                          ),
+                        )
+                      else
+                        Flexible(
+                          child: ListView.builder(
+                            shrinkWrap: true,
+                            itemCount: cartMenus.length,
+                            itemBuilder: (context, index) {
+                              final menu = cartMenus[index];
+                              final qty = _cart[menu.id] ?? 0;
+                              return ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(
+                                  menu.nama,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
                                   ),
                                 ),
-                                _QtyButton(
-                                  icon: Icons.add,
-                                  onTap: () =>
-                                      _changeQty(menu.id, 1, setSheet: setSheet),
+                                subtitle: Text(
+                                  formatRupiah(menu.harga),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: kMuted,
+                                  ),
                                 ),
-                              ],
-                            ),
-                          );
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _QtyButton(
+                                      icon: Icons.remove,
+                                      onTap: () => _changeQty(menu.id, -1,
+                                          setSheet: setSheet),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8),
+                                      child: Text(
+                                        '$qty',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    _QtyButton(
+                                      icon: Icons.add,
+                                      onTap: () => _changeQty(menu.id, 1,
+                                          setSheet: setSheet),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Tipe Pesanan',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: kMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SegmentedButton<String>(
+                        segments: const [
+                          ButtonSegment(
+                            value: 'dine_in',
+                            label: Text('Dine In'),
+                            icon: Icon(Icons.restaurant, size: 16),
+                          ),
+                          ButtonSegment(
+                            value: 'pickup',
+                            label: Text('Pickup'),
+                            icon: Icon(Icons.shopping_bag_outlined, size: 16),
+                          ),
+                        ],
+                        selected: {_tipePesanan},
+                        showSelectedIcon: false,
+                        expandedInsets: EdgeInsets.zero,
+                        style: SegmentedButton.styleFrom(
+                          selectedBackgroundColor: kPrimary,
+                          selectedForegroundColor: Colors.white,
+                          foregroundColor: kDeep,
+                          side: const BorderSide(color: kBorder),
+                          textStyle: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        onSelectionChanged: (values) {
+                          setState(() => _tipePesanan = values.first);
+                          setSheet(() {});
                         },
                       ),
-                    ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _noteController,
-                    style: GoogleFonts.poppins(fontSize: 13),
-                    decoration: InputDecoration(
-                      labelText: 'Note (optional)',
-                      labelStyle: GoogleFonts.poppins(fontSize: 12),
-                      prefixIcon: const Icon(Icons.note_alt_outlined),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: _noteController,
+                        style: const TextStyle(fontSize: 13),
+                        decoration: InputDecoration(
+                          labelText: 'Catatan (opsional)',
+                          labelStyle:
+                              const TextStyle(fontSize: 12, color: kMuted),
+                          prefixIcon:
+                              const Icon(Icons.note_alt_outlined, size: 20),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: kBorder),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(color: kBorder),
+                          ),
+                        ),
+                        maxLines: 2,
                       ),
-                    ),
-                    maxLines: 2,
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Text(
-                        'Total ($_totalQty items)',
-                        style: GoogleFonts.poppins(fontSize: 12),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Text(
+                            'Total ($_totalQty item)',
+                            style: const TextStyle(fontSize: 12, color: kMuted),
+                          ),
+                          const Spacer(),
+                          Text(
+                            formatRupiah(_totalPrice),
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: kPrimary,
+                            ),
+                          ),
+                        ],
                       ),
-                      const Spacer(),
-                      Text(
-                        formatRupiah(_totalPrice),
-                        style: GoogleFonts.poppins(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: kPrimary,
+                      const SizedBox(height: 14),
+                      PrimaryButton(
+                        text: 'Bayar Sekarang',
+                        icon: Icons.payments_outlined,
+                        isLoading: _submitting,
+                        onPressed: _cart.isEmpty
+                            ? null
+                            : () => _submitOrder(setSheet, bayarSekarang: true),
+                      ),
+                      TextButton(
+                        onPressed: _cart.isEmpty || _submitting
+                            ? null
+                            : () =>
+                                _submitOrder(setSheet, bayarSekarang: false),
+                        child: const Text(
+                          'Pesan dulu, bayar nanti',
+                          style: TextStyle(fontSize: 12, color: kMuted),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  PrimaryButton(
-                    text: 'Place Order',
-                    icon: Icons.check_circle_outline,
-                    isLoading: _submitting,
-                    onPressed: _cart.isEmpty
-                        ? null
-                        : () => _submitOrder(setSheet),
-                  ),
-                ],
+                ),
               ),
             );
           },
@@ -397,32 +590,180 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<void> _submitOrder(StateSetter setSheet) async {
+  Future<void> _submitOrder(
+    StateSetter setSheet, {
+    required bool bayarSekarang,
+  }) async {
     var popped = false;
+    final total = _totalPrice;
+    final totalQty = _totalQty;
     setSheet(() => _submitting = true);
     try {
       final note = _noteController.text.trim();
-      await ApiService.createOrder(
+      final order = await ApiService.createOrder(
         items: _cart.entries
             .map((e) => {'menu_id': e.key, 'jumlah': e.value})
             .toList(),
         catatan: note.isEmpty ? null : note,
+        tipePesanan: _tipePesanan,
       );
       if (!mounted) return;
-      Navigator.of(context).pop();
-      popped = true;
-      setState(() {
-        _cart.clear();
-        _noteController.clear();
-        _tab = 1;
-      });
-      _orderRefresh.value++;
-      showAppSnackBar(context, 'Order placed successfully. Thank you!');
+
+      if (!bayarSekarang) {
+        Navigator.of(context).pop();
+        popped = true;
+        _selesaikanPesanan();
+        showAppSnackBar(
+          context,
+          'Pesanan berhasil dibuat ($totalQty item).',
+        );
+        return;
+      }
+
+      setSheet(() => _submitting = false);
+      final hasil = await _bayarSekarang(order, total);
+      if (!mounted || hasil == null) return;
+
+      final kode = order['kodePesanan']?.toString() ?? '';
+      if (hasil == 'success') {
+        Navigator.of(context).pop();
+        popped = true;
+        _selesaikanPesanan();
+        showAppSnackBar(
+          context,
+          'Pembayaran berhasil. Pesanan '
+          '${kode.isEmpty ? 'kamu' : kode} sudah dibayar.',
+        );
+      } else if (hasil == 'pending') {
+        Navigator.of(context).pop();
+        popped = true;
+        _selesaikanPesanan();
+        await _showPaymentResult(
+          icon: Icons.schedule,
+          color: kGold,
+          title: 'Menunggu Pembayaran',
+          message: 'Pesanan ${kode.isEmpty ? 'kamu' : kode} sudah dibuat. '
+              'Selesaikan pembayaran sesuai instruksi Midtrans.',
+        );
+      } else {
+        setSheet(() => _submitting = false);
+        await _showPaymentResult(
+          icon: Icons.error_outline,
+          color: const Color(0xFFB3261E),
+          title: 'Pembayaran Gagal',
+          message: 'Pesanan ${kode.isEmpty ? 'kamu' : kode} tetap tersimpan, '
+              'tetapi pembayaran belum berhasil. Silakan coba lagi.',
+        );
+      }
     } on ApiException catch (e) {
       if (mounted) showAppSnackBar(context, e.message, isError: true);
     } finally {
-      if (!popped) setSheet(() => _submitting = false);
+      if (!popped && mounted) setSheet(() => _submitting = false);
     }
+  }
+
+  void _selesaikanPesanan() {
+    setState(() {
+      _cart.clear();
+      _noteController.clear();
+      _tab = 1;
+    });
+    _orderRefresh.value++;
+  }
+
+  Future<String?> _bayarSekarang(
+    Map<String, dynamic> order,
+    double total,
+  ) async {
+    final kode = order['kodePesanan']?.toString() ?? '';
+    if (kode.isEmpty) {
+      if (mounted) {
+        showAppSnackBar(context, 'Kode pesanan tidak ditemukan.',
+            isError: true);
+      }
+      return null;
+    }
+
+    final String snapToken;
+    try {
+      snapToken = await ApiService.createSnapToken(
+        orderId: kode,
+        total: total,
+      );
+    } on ApiException catch (e) {
+      if (mounted) {
+        await _showPaymentResult(
+          icon: Icons.error_outline,
+          color: const Color(0xFFB3261E),
+          title: 'Gagal Membuat Pembayaran',
+          message: 'Pesanan sudah dibuat, tetapi pembayaran belum bisa '
+              'dimulai.\n\n${e.message}',
+        );
+      }
+      return null;
+    }
+
+    if (!mounted) return null;
+    final hasil = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => MidtransWebViewScreen(snapToken: snapToken),
+      ),
+    );
+    return hasil ?? 'failed';
+  }
+
+  Future<void> _showPaymentResult({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String message,
+  }) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: color.withAlpha(22),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 34, color: color),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: kDeep,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12,
+                height: 1.5,
+                color: kMuted,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _logout() async {
@@ -436,50 +777,57 @@ class _HomeScreenState extends State<HomeScreen> {
     return TextField(
       controller: _searchController,
       onChanged: (value) => setState(() => _query = value),
-      style: GoogleFonts.poppins(fontSize: 13),
+      style: const TextStyle(fontSize: 13),
       decoration: InputDecoration(
         hintText: 'What do you want to eat today?',
-        hintStyle: GoogleFonts.poppins(
-          fontSize: 12,
-          color: Colors.grey.shade500,
-        ),
-        prefixIcon: const Icon(Icons.search, color: kPrimary),
+        hintStyle: const TextStyle(fontSize: 12, color: kMuted),
+        prefixIcon: const Icon(Icons.search, color: kMuted),
         suffixIcon: _searchController.text.isEmpty
             ? null
             : IconButton(
                 icon: const Icon(Icons.close, size: 18),
-                color: Colors.grey.shade600,
+                color: kMuted,
                 onPressed: () {
                   _searchController.clear();
                   setState(() => _query = '');
                 },
               ),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: kSurface,
         contentPadding: const EdgeInsets.symmetric(vertical: 0),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(30),
           borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(30),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(30),
+          borderSide: const BorderSide(color: kPrimary, width: 1.4),
         ),
       ),
     );
   }
 
   Widget _buildFeatureItem(IconData icon, String label) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: kPrimary, size: 23),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          style: GoogleFonts.poppins(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: Colors.black87,
+    return Expanded(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: kPrimary, size: 22),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: kDeep,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -487,25 +835,16 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF1E3D4)),
-        boxShadow: [
-          BoxShadow(
-            color: kDeep.withAlpha(20),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        color: kSurface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: kBorder),
+        boxShadow: kSoftShadow,
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          _buildFeatureItem(Icons.soup_kitchen, 'Dine In'),
-          Container(width: 1, height: 34, color: const Color(0xFFF1E3D4)),
+          _buildFeatureItem(Icons.restaurant, 'Dine In'),
+          Container(width: 1, height: 34, color: kBorder),
           _buildFeatureItem(Icons.shopping_bag_outlined, 'Pickup'),
-          Container(width: 1, height: 34, color: const Color(0xFFF1E3D4)),
-          _buildFeatureItem(Icons.two_wheeler, 'Delivery'),
         ],
       ),
     );
@@ -513,82 +852,79 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildPromoBanner() {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: Material(
-        color: kDeep,
-        child: SizedBox(
-          height: 188,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Image.asset(
-                'assets/images/bakso_hero.jpg',
-                fit: BoxFit.cover,
-                alignment: Alignment.center,
-                semanticLabel:
-                    'A bowl of bakso with meatballs, noodles, and broth',
+      borderRadius: BorderRadius.circular(18),
+      child: SizedBox(
+        height: 172,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              'assets/images/bakso_hero.jpg',
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+              semanticLabel:
+                  'A bowl of bakso with meatballs, noodles, and broth',
+            ),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [Color(0xF00E3B2A), Color(0x140E3B2A)],
+                  stops: [0.0, 0.85],
+                ),
               ),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [Color(0xF23A1704), Color(0x143A1704)],
-                    stops: [0.0, 0.78],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Beef meatballs,\nwarm broth.',
+                    style: TextStyle(
+                      fontSize: 21,
+                      height: 1.25,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Served with sambal and lime.',
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.white.withAlpha(220),
+                    ),
+                  ),
+                  const Spacer(),
+                  FilledButton.icon(
+                    onPressed: _menus.isEmpty ? null : _scrollToMenu,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: kDeep,
+                      disabledBackgroundColor: Colors.white.withAlpha(150),
+                      disabledForegroundColor: kDeep.withAlpha(150),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 9,
+                      ),
+                      minimumSize: const Size(0, 40),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    icon: const Icon(Icons.arrow_downward, size: 16),
+                    label: const Text('See menu'),
+                  ),
+                ],
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Beef meatballs,\nwarm broth.',
-                      style: GoogleFonts.poppins(
-                        fontSize: 21,
-                        height: 1.22,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Served with sambal and lime.',
-                      style: GoogleFonts.poppins(
-                        fontSize: 11,
-                        color: Colors.white.withAlpha(226),
-                      ),
-                    ),
-                    const Spacer(),
-                    FilledButton.icon(
-                      onPressed: _menus.isEmpty ? null : _scrollToMenu,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: kDeep,
-                        disabledBackgroundColor: Colors.white.withAlpha(150),
-                        disabledForegroundColor: kDeep.withAlpha(150),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 9,
-                        ),
-                        minimumSize: const Size(0, 40),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        textStyle: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      icon: const Icon(Icons.arrow_downward, size: 16),
-                      label: const Text('See menu'),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -602,16 +938,12 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Container(
           width: double.infinity,
-          padding: EdgeInsets.fromLTRB(kPad, topPadding + 16, kPad, 68),
+          padding: EdgeInsets.fromLTRB(kPad, topPadding + 14, kPad, 66),
           decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [kAccent, kPrimary],
-            ),
+            color: kDeep,
             borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(28),
-              bottomRight: Radius.circular(28),
+              bottomLeft: Radius.circular(24),
+              bottomRight: Radius.circular(24),
             ),
           ),
           child: Column(
@@ -621,21 +953,23 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Expanded(child: _buildSearchBar()),
                   const SizedBox(width: 10),
-                  CircleAvatar(
-                    backgroundColor: Colors.white.withAlpha(64),
+                  Material(
+                    color: Colors.white.withAlpha(26),
+                    shape: const CircleBorder(),
                     child: IconButton(
                       tooltip: 'Profile',
-                      icon: const Icon(Icons.person, color: Colors.white),
+                      icon:
+                          const Icon(Icons.person_outline, color: Colors.white),
                       onPressed: () => setState(() => _tab = 3),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 26),
-              Text(
+              const SizedBox(height: 22),
+              const Text(
                 'Bakso Cahbumen',
-                style: GoogleFonts.poppins(
-                  fontSize: 27,
+                style: TextStyle(
+                  fontSize: 26,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
                 ),
@@ -643,9 +977,9 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 4),
               Text(
                 'Order your favorite meatballs now',
-                style: GoogleFonts.poppins(
+                style: TextStyle(
                   fontSize: 12,
-                  color: Colors.white.withAlpha(230),
+                  color: Colors.white.withAlpha(220),
                 ),
               ),
             ],
@@ -654,7 +988,7 @@ class _HomeScreenState extends State<HomeScreen> {
         Positioned(
           left: kPad,
           right: kPad,
-          bottom: -34,
+          bottom: -32,
           child: _buildFeatureCard(),
         ),
       ],
@@ -672,13 +1006,14 @@ class _HomeScreenState extends State<HomeScreen> {
       label: 'View ${menu.nama}',
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFF1E3D4)),
+          color: kSurface,
+          borderRadius: BorderRadius.circular(kRadius),
+          border: Border.all(color: kBorder),
+          boxShadow: kSoftShadow,
         ),
         child: Material(
           color: Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(kRadius),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => _showDetail(menu),
@@ -686,7 +1021,7 @@ class _HomeScreenState extends State<HomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 AspectRatio(
-                  aspectRatio: 1.4,
+                  aspectRatio: 1.35,
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -701,11 +1036,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         _detailPlaceholder(),
                       if (soldOut)
                         Container(
-                          color: Colors.black.withAlpha(96),
+                          color: Colors.black.withAlpha(90),
                           alignment: Alignment.center,
-                          child: Text(
+                          child: const Text(
                             'Sold out',
-                            style: GoogleFonts.poppins(
+                            style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
@@ -725,18 +1060,20 @@ class _HomeScreenState extends State<HomeScreen> {
                           menu.nama,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.poppins(
+                          style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
+                            color: kDeep,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Bakso Cahbumen',
-                          style: GoogleFonts.poppins(
-                            fontSize: 9,
-                            color: Colors.grey.shade500,
-                          ),
+                          soldOut
+                              ? 'Currently unavailable'
+                              : '${menu.stok} in stock',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 9, color: kMuted),
                         ),
                         const Spacer(),
                         Row(
@@ -744,7 +1081,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             Expanded(
                               child: Text(
                                 formatRupiah(menu.harga),
-                                style: GoogleFonts.poppins(
+                                style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w800,
                                   color: kPrimary,
@@ -792,8 +1129,7 @@ class _HomeScreenState extends State<HomeScreen> {
         controller: _scrollController,
         slivers: [
           SliverToBoxAdapter(child: _buildHeader()),
-          const SliverToBoxAdapter(child: SizedBox(height: 52)),
-
+          const SliverToBoxAdapter(child: SizedBox(height: 50)),
           if (!_loading && _error == null && _menus.isNotEmpty)
             SliverToBoxAdapter(
               child: Padding(
@@ -801,7 +1137,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: _buildPromoBanner(),
               ),
             ),
-
           if (_loading)
             const SliverToBoxAdapter(
               child: SizedBox(
@@ -809,7 +1144,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: LoadingView(message: 'Loading menu...'),
               ),
             ),
-
           if (!_loading && _error != null)
             SliverToBoxAdapter(
               child: SizedBox(
@@ -820,7 +1154,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-
           if (!_loading && _error == null && _menus.isEmpty)
             const SliverToBoxAdapter(
               child: SizedBox(
@@ -832,7 +1165,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-
           if (!_loading && _error == null && _menus.isNotEmpty) ...[
             SliverToBoxAdapter(
               child: Padding(
@@ -845,7 +1177,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     onPressed: () => setState(() => _showAll = !_showAll),
                     child: Text(
                       _showAll ? 'Show less' : 'See all',
-                      style: GoogleFonts.poppins(
+                      style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: kPrimary,
@@ -855,7 +1187,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ),
-
             if (menus.isEmpty)
               const SliverToBoxAdapter(
                 child: SizedBox(
@@ -871,8 +1202,7 @@ class _HomeScreenState extends State<HomeScreen> {
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(kPad, 0, kPad, 110),
                 sliver: SliverGrid(
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
@@ -910,7 +1240,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-
             const SliverToBoxAdapter(child: SizedBox(height: 24)),
           ],
         ],
@@ -930,26 +1259,27 @@ class _HomeScreenState extends State<HomeScreen> {
               kPad,
               MediaQuery.of(context).padding.top + 24,
               kPad,
-              40,
+              36,
             ),
             decoration: const BoxDecoration(
-              gradient: LinearGradient(colors: [kAccent, kPrimary]),
+              color: kDeep,
               borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(28),
-                bottomRight: Radius.circular(28),
+                bottomLeft: Radius.circular(24),
+                bottomRight: Radius.circular(24),
               ),
             ),
             child: Column(
               children: [
                 CircleAvatar(
-                  radius: 34,
-                  backgroundColor: Colors.white.withAlpha(64),
-                  child: const Icon(Icons.person, size: 36, color: Colors.white),
+                  radius: 32,
+                  backgroundColor: Colors.white.withAlpha(30),
+                  child:
+                      const Icon(Icons.person, size: 34, color: Colors.white),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   widget.user.nama,
-                  style: GoogleFonts.poppins(
+                  style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
@@ -958,9 +1288,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 2),
                 Text(
                   widget.user.email,
-                  style: GoogleFonts.poppins(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: Colors.white.withAlpha(230),
+                    color: Colors.white.withAlpha(220),
                   ),
                 ),
               ],
@@ -968,36 +1298,33 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Padding(
             padding: const EdgeInsets.all(kPad),
-            child: Card(
-              elevation: 3,
-              shadowColor: Colors.black.withAlpha(16),
-              surfaceTintColor: Colors.transparent,
-              shape: RoundedRectangleBorder(
+            child: Container(
+              decoration: BoxDecoration(
+                color: kSurface,
                 borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: kBorder),
+                boxShadow: kSoftShadow,
               ),
               child: Column(
                 children: [
                   ListTile(
                     leading: const Icon(Icons.person_outline, color: kPrimary),
-                    title: Text(
+                    title: const Text(
                       'My Account',
-                      style: GoogleFonts.poppins(fontSize: 13),
+                      style: TextStyle(fontSize: 13),
                     ),
                     trailing: Text(
                       widget.user.role,
-                      style: GoogleFonts.poppins(
-                        fontSize: 10,
-                        color: Colors.grey.shade600,
-                      ),
+                      style: const TextStyle(fontSize: 10, color: kMuted),
                     ),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading:
-                        const Icon(Icons.receipt_long_outlined, color: kPrimary),
-                    title: Text(
+                    leading: const Icon(Icons.receipt_long_outlined,
+                        color: kPrimary),
+                    title: const Text(
                       'My Orders',
-                      style: GoogleFonts.poppins(fontSize: 13),
+                      style: TextStyle(fontSize: 13),
                     ),
                     trailing: const Icon(Icons.chevron_right, size: 18),
                     onTap: () => setState(() => _tab = 1),
@@ -1005,21 +1332,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   const Divider(height: 1),
                   ListTile(
                     leading: const Icon(Icons.history, color: kPrimary),
-                    title: Text(
+                    title: const Text(
                       'Order History',
-                      style: GoogleFonts.poppins(fontSize: 13),
+                      style: TextStyle(fontSize: 13),
                     ),
                     trailing: const Icon(Icons.chevron_right, size: 18),
                     onTap: () => setState(() => _tab = 2),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.logout, color: Colors.red),
-                    title: Text(
+                    leading: const Icon(Icons.logout, color: Color(0xFFB3261E)),
+                    title: const Text(
                       'Log out',
-                      style: GoogleFonts.poppins(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: Colors.red,
+                        color: Color(0xFFB3261E),
                       ),
                     ),
                     onTap: _logout,
@@ -1049,26 +1376,20 @@ class _HomeScreenState extends State<HomeScreen> {
           ? null
           : FloatingActionButton.extended(
               onPressed: _openCart,
-              backgroundColor: kDeep,
+              backgroundColor: kPrimary,
               foregroundColor: Colors.white,
-              elevation: 6,
+              elevation: 4,
               icon: const Icon(Icons.shopping_cart_outlined),
               label: Text(
                 'Cart ($_totalQty)',
-                style: GoogleFonts.poppins(fontSize: 12),
+                style:
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
               ),
             ),
       bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
         currentIndex: _tab,
         onTap: (index) => setState(() => _tab = index),
-        selectedItemColor: kPrimary,
-        unselectedItemColor: Colors.grey.shade500,
         showUnselectedLabels: true,
-        selectedFontSize: 11,
-        unselectedFontSize: 11,
-        selectedLabelStyle: GoogleFonts.poppins(fontWeight: FontWeight.w700),
-        unselectedLabelStyle: GoogleFonts.poppins(),
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
@@ -1109,7 +1430,7 @@ class _QtyButton extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
-          color: kPrimary.withAlpha(26),
+          color: kPrimary.withAlpha(20),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Icon(icon, size: 16, color: kPrimary),

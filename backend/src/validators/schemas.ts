@@ -32,3 +32,8 @@ export const createOrderSchema = z.object({
 export const updateOrderStatusSchema = z.object({
   status: z.enum(['pending', 'diproses', 'selesai', 'dibatalkan']),
 });
+
+export const createMidtransTokenSchema = z.object({
+  order_id: z.string().min(1, 'Order ID wajib diisi').max(50),
+  total_harga: z.coerce.number().positive('Total harga harus bernilai positif'),
+});
